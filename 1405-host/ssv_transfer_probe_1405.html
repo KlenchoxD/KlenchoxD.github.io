@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 clone object-pool index probe</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(700px,100%);margin:0 auto}
+h1{font-size:18px;letter-spacing:.12em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card p{color:#9aa4b2;font-size:12px;margin:8px 0}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-ok{background:#12351f;color:#58d68d}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:340px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td{padding:5px 6px;border-bottom:1px solid #1d2026;color:#9aa4b2}
+td:last-child{text-align:right;color:#d8dde6;font-weight:600}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+  <h1>CLONE OBJECT-POOL INDEX PROBE</h1>
+  <div class="sub">PS4 14.05 &middot; postMessage with a transfer list</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>Read this first.</b> This page tests one written-out claim in Sony's
+    14.05 clone code: a transfer list changes the object-pool numbering on one
+    side only. Cases A and C send no transfer list and are the control. Cases B
+    and D send one, and push the second reference to an object one slot too far.
+    <b>Case D can hand page code a value the engine never made.</b> If the
+    browser dies on case D, load the page again and run it with case D off.
+  </div>
+
+  <div class="card">
+    <h2>Run four cases</h2>
+    <p>Each case runs in its own iframe. The far side reports what it got. A
+       control case must give <code>eq=1</code>. A wrong case gives
+       <code>eq=0</code>, or a wrong tag, or an error.</p>
+    <div id="ssvbadge"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="ssvRunAB()">Run cases A and B only (safe)</button>
+    <button onclick="ssvRun()">Run the four cases</button>
+    <pre id="ssvout">waiting</pre>
+    <table>
+      <tr><td>A: no transfer, [x, y, x]</td><td>eq02 = 1</td></tr>
+      <tr><td>B: one transfer, [x, y, x]</td><td>eq02 = 0 and t2 = Y means shift</td></tr>
+      <tr><td>C: no transfer, [x, x]</td><td>eq01 = 1</td></tr>
+      <tr><td>D: one transfer, [x, x]</td><td>eq01 = 0 or error means shift</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    Results go to the host log (<code>logs/t.log</code>), lines start with
+    <code>probe ssv</code>. Source: <code>ssv_transfer_probe_1405.js</code> and
+    <code>ssv_echo_1405.html</code>. The reasoning is in
+    <code>SSV_TRANSFER_INDEX_1405.md</code>.
+  </div>
+</main>
+
+<script src="ssv_transfer_probe_1405.js"></script>
+<script>
+(function () {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  document.getElementById("fw").innerHTML = m
+    ? "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; page is written for 14.05")
+    : "not a PS4 &mdash; results here do not describe a console";
+})();
+</script>
+</body>
+</html>

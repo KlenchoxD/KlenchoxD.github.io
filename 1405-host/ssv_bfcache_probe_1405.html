@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 back/forward state probe</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(700px,100%);margin:0 auto}
+h1{font-size:17px;letter-spacing:.1em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card p{color:#9aa4b2;font-size:12px;margin:8px 0}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-ok{background:#12351f;color:#58d68d}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:340px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td{padding:5px 6px;border-bottom:1px solid #1d2026;color:#9aa4b2}
+td:last-child{text-align:right;color:#d8dde6;font-weight:600}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+#ssvbstate{color:#58d68d;font-size:11px;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+  <h1>BACK / FORWARD STATE PROBE</h1>
+  <div class="sub">PS4 14.05 &middot; read a stored state again after a round trip</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>Read this first.</b> Each case stores one graph, leaves for a small page,
+    and comes back with <code>history.back()</code>. On the way back the page
+    compares <code>history.state</code> with what it stored. The page moves on
+    by itself; do not press Back unless it stops. <b>R4 is the full 14.04
+    shape</b> and is the largest case.
+  </div>
+
+  <div class="card">
+    <h2>Run the cases</h2>
+    <p>A correct engine gives the stored shape back every time:
+       <code>len = expLen</code>, <code>dup = 1</code>, <code>ctl = 1</code>.
+       <code>persisted=1</code> means the page came back from the page cache;
+       <code>0</code> means it loaded again.</p>
+    <div id="ssvbbadge"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="ssvbRunSafe()">Run R1-R3 (safe)</button>
+    <button onclick="ssvbRunAll()">Run all four, R4 is the 14.04 shape</button>
+    <pre id="ssvbout">waiting</pre>
+    <div id="ssvbstate">ready</div>
+    <table>
+      <tr><td>R1: length 4, filler 1 object</td><td>len 4, dup 1, ctl 1</td></tr>
+      <tr><td>R2: length 4096, plain objects</td><td>len 4096, dup 1, ctl 1</td></tr>
+      <tr><td>R3: like R2, one BigInt in the filler</td><td>len 4096, dup 1, ctl 1</td></tr>
+      <tr><td>R4: 14.04 shape, length 65536</td><td>len 65536, not 327681</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    Results go to the host log (<code>logs/t.log</code>), lines start with
+    <code>probe ssvb</code>. Files: <code>ssv_bfcache_probe_1405.js</code> and
+    <code>ssv_away_1405.html</code>. Reasoning:
+    <code>SSV_TRANSFER_INDEX_1405.md</code>, section 9.
+  </div>
+</main>
+
+<script src="ssv_bfcache_probe_1405.js"></script>
+<script>
+(function () {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  document.getElementById("fw").innerHTML = m
+    ? "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; page is written for 14.05")
+    : "not a PS4 &mdash; results here do not describe a console";
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+This file was destroyed 2026-12-22 by a bug in tools/sprx_dump.py (it wrote its JSON report over the input).
+The original 161,949-byte libkernel.sprx is gone and no PUP copy is on this disk.
+The parsed report that replaced it is at ../libkernel.sprx.self.json.
+Restore it by re-extracting system/common/lib/libkernel.sprx from a 14.05 PUP.

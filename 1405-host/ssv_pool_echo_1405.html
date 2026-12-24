@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pool echo</title>
+</head>
+<body>
+<p style="font:14px sans-serif">pool receiver</p>
+<script>
+/* Far side of one pool case. It reports the shape it got (four slots at most),
+   a short descriptor for each element, and whether it could send a ping
+   through element 0 when that element is a MessagePort. It never writes
+   memory. */
+function poolDesc(v) {
+  var s;
+  try {
+    s = Object.prototype.toString.call(v);
+  } catch (e) {
+    return "throw:" + (e && e.name ? e.name : "?");
+  }
+  var extra = "";
+  try {
+    if (v && typeof v.byteLength === "number") extra = "byteLength=" + v.byteLength;
+    else if (v && typeof v.width === "number" && typeof v.height === "number")
+      extra = v.width + "x" + v.height + (v.data ? ":" + v.data.length : "");
+    else if (v && v.tag) extra = "tag=" + v.tag;
+  } catch (e) { extra = "desc-throw"; }
+  return s + (extra ? "|" + extra : "");
+}
+
+window.addEventListener("message", function (ev) {
+  var d = ev.data;
+  if (!d || d.pool !== "probe") return;
+  var rep = { id: d.id };
+  try {
+    var v = d.value || [];
+    rep.isArr = Array.isArray(d.value) ? 1 : 0;
+    rep.n = d.value ? d.value.length : -1;
+    rep.eq01 = v[0] === v[1] ? 1 : 0;
+    rep.eq02 = v[0] === v[2] ? 1 : 0;
+    rep.eq03 = v[0] === v[3] ? 1 : 0;
+    rep.eq12 = v[1] === v[2] ? 1 : 0;
+    rep.eq13 = v[1] === v[3] ? 1 : 0;
+    rep.eq23 = v[2] === v[3] ? 1 : 0;
+    rep.d0 = poolDesc(v[0]);
+    rep.d1 = poolDesc(v[1]);
+    rep.d2 = poolDesc(v[2]);
+    rep.d3 = poolDesc(v[3]);
+    /* The last two slots, for the long-message cases. */
+    rep.eqLast = v.length >= 2 && v[v.length - 1] === v[v.length - 2] ? 1 : 0;
+    rep.dPrev = poolDesc(v[v.length - 2]);
+    rep.dLast = poolDesc(v[v.length - 1]);
+    if (String(rep.d0).indexOf("MessagePort") >= 0) {
+      try { v[0].postMessage("ping"); rep.ping = "ok"; }
+      catch (e) { rep.ping = "throw:" + (e && e.name ? e.name : "?"); }
+    } else rep.ping = "-";
+  } catch (e) {
+    rep.err = String(e && e.name) + ":" + String(e && e.message).slice(0, 60);
+  }
+  parent.postMessage({ pool: "report", rep: rep }, "*");
+}, false);
+
+parent.postMessage({ pool: "ready" }, "*");
+</script>
+</body>
+</html>

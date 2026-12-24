@@ -1,0 +1,432 @@
+{
+ "path": "pup-out/fs/libSceNKWebKit.sprx",
+ "size": 31537116,
+ "sce": {
+  "magic": "4f153d1d",
+  "version": 302055680,
+  "sdk_type": 22785,
+  "header_type": 1,
+  "f_0x0c": 928,
+  "f_0x0e": 944,
+  "f_0x10": 31537116,
+  "f_0x14": 0,
+  "f_0x18": 2228232,
+  "f_0x20": 1245190
+ },
+ "segment_table": [
+  {
+   "record": "0x60",
+   "flags": "0x330006",
+   "flag_bits": [
+    "encrypted",
+    "compressed-or-keyblock"
+   ],
+   "type": "0x330000",
+   "offset": "0x1c168e0",
+   "size": 5480,
+   "memsize": 5480,
+   "in_file": true,
+   "entropy": 7.965
+  },
+  {
+   "record": "0x80",
+   "flags": "0x102c0e",
+   "flag_bits": [
+    "encrypted",
+    "compressed-or-keyblock",
+    "blocked"
+   ],
+   "type": "0x102000",
+   "offset": "0x1c17e50",
+   "size": 443280,
+   "memsize": 2241456,
+   "in_file": true,
+   "entropy": 8.0
+  },
+  {
+   "record": "0xa0",
+   "flags": "0x530006",
+   "flag_bits": [
+    "encrypted",
+    "compressed-or-keyblock"
+   ],
+   "type": "0x530000",
+   "offset": "0x1c841e0",
+   "size": 200,
+   "memsize": 200,
+   "in_file": true,
+   "entropy": 6.843
+  },
+  {
+   "record": "0xc0",
+   "flags": "0x202c0e",
+   "flag_bits": [
+    "encrypted",
+    "compressed-or-keyblock",
+    "blocked"
+   ],
+   "type": "0x202000",
+   "offset": "0x1c842b0",
+   "size": 24592,
+   "memsize": 79512,
+   "in_file": true,
+   "entropy": 7.992
+  },
+  {
+   "record": "0xe0",
+   "flags": "0x730006",
+   "flag_bits": [
+    "encrypted",
+    "compressed-or-keyblock"
+   ],
+   "type": "0x730000",
+   "offset": "0x1c8a2c0",
+   "size": 15840,
+   "memsize": 15840,
+   "in_file": true,
+   "entropy": 7.99
+  },
+  {
+   "record": "0x100",
+   "flags": "0x702c0e",
+   "flag_bits": [
+    "encrypted",
+    "compressed-or-keyblock",
+    "blocked"
+   ],
+   "type": "0x702000",
+   "offset": "0x1c8e0a0",
+   "size": 1594944,
+   "memsize": 6473136,
+   "in_file": true,
+   "entropy": 8.0
+  }
+ ],
+ "elf_offset": "0x120",
+ "elf": {
+  "class": 2,
+  "data": 1,
+  "osabi": 9,
+  "e_type": "0xfe18",
+  "e_machine": "0x3e",
+  "e_entry": "0x0",
+  "e_phoff": "0x40",
+  "e_phentsize": 56,
+  "e_phnum": 9
+ },
+ "program_headers": [
+  {
+   "i": 0,
+   "p_type": "0x1",
+   "name": "SCE/other",
+   "p_flags": "0x5",
+   "p_offset": "0x4000",
+   "p_vaddr": "0x0",
+   "p_filesz": 61670496,
+   "p_memsz": 61670496,
+   "p_align": "0x4000",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 1,
+   "p_type": "0x61000010",
+   "name": "PT_SCE_PPURELA",
+   "p_flags": "0x4",
+   "p_offset": "0x3ad8000",
+   "p_vaddr": "0x3ad4000",
+   "p_filesz": 2241456,
+   "p_memsz": 2241456,
+   "p_align": "0x4000",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 2,
+   "p_type": "0x1",
+   "name": "SCE/other",
+   "p_flags": "0x6",
+   "p_offset": "0x3cfc000",
+   "p_vaddr": "0x3cf8000",
+   "p_filesz": 79512,
+   "p_memsz": 264840,
+   "p_align": "0x4000",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 3,
+   "p_type": "0x61000002",
+   "name": "SCE/other",
+   "p_flags": "0x4",
+   "p_offset": "0x3cfc000",
+   "p_vaddr": "0x3cf8000",
+   "p_filesz": 32,
+   "p_memsz": 32,
+   "p_align": "0x8",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 4,
+   "p_type": "0x2",
+   "name": "SCE/other",
+   "p_flags": "0x6",
+   "p_offset": "0x433c040",
+   "p_vaddr": "0x0",
+   "p_filesz": 1392,
+   "p_memsz": 1392,
+   "p_align": "0x8",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 5,
+   "p_type": "0x7",
+   "name": "PT_SCE_COMMENT",
+   "p_flags": "0x4",
+   "p_offset": "0x0",
+   "p_vaddr": "0x0",
+   "p_filesz": 0,
+   "p_memsz": 0,
+   "p_align": "0x1",
+   "in_file": true,
+   "entropy": null
+  },
+  {
+   "i": 6,
+   "p_type": "0x6474e550",
+   "name": "SCE/other",
+   "p_flags": "0x4",
+   "p_offset": "0x383bb94",
+   "p_vaddr": "0x3837b94",
+   "p_filesz": 2721996,
+   "p_memsz": 2721996,
+   "p_align": "0x4",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 7,
+   "p_type": "0x61000000",
+   "name": "SCE/other",
+   "p_flags": "0x4",
+   "p_offset": "0x3d10000",
+   "p_vaddr": "0x0",
+   "p_filesz": 6473136,
+   "p_memsz": 0,
+   "p_align": "0x10",
+   "in_file": false,
+   "entropy": null
+  },
+  {
+   "i": 8,
+   "p_type": "0x6fffff01",
+   "name": "SCE/other",
+   "p_flags": "0x0",
+   "p_offset": "0x0",
+   "p_vaddr": "0x0",
+   "p_filesz": 0,
+   "p_memsz": 0,
+   "p_align": "0x10",
+   "in_file": true,
+   "entropy": null
+  }
+ ],
+ "header_entropy": [
+  {
+   "off": "0x0",
+   "entropy": 7.287
+  },
+  {
+   "off": "0x1000",
+   "entropy": 7.956
+  },
+  {
+   "off": "0x2000",
+   "entropy": 7.947
+  },
+  {
+   "off": "0x3000",
+   "entropy": 7.956
+  },
+  {
+   "off": "0x4000",
+   "entropy": 7.955
+  },
+  {
+   "off": "0x5000",
+   "entropy": 7.959
+  },
+  {
+   "off": "0x6000",
+   "entropy": 7.956
+  },
+  {
+   "off": "0x7000",
+   "entropy": 7.956
+  }
+ ],
+ "printable_runs": [
+  {
+   "off": "0x184f",
+   "text": "u7Q!-k5?"
+  },
+  {
+   "off": "0x1c36",
+   "text": "JaOQu}uX"
+  },
+  {
+   "off": "0x23f5",
+   "text": "7!v\"R1vOR "
+  },
+  {
+   "off": "0x246c",
+   "text": "i!+_jgz2"
+  },
+  {
+   "off": "0x25c9",
+   "text": "iC8)W+A*n"
+  },
+  {
+   "off": "0x48a8",
+   "text": "h)fJ_2^U"
+  },
+  {
+   "off": "0x567d",
+   "text": "8zLR'{FN"
+  },
+  {
+   "off": "0x937f",
+   "text": "K-[Azr7D"
+  },
+  {
+   "off": "0x9dab",
+   "text": "Jtg5(d},G-"
+  },
+  {
+   "off": "0x9e39",
+   "text": "*9Rqmuq)~"
+  },
+  {
+   "off": "0xbfcf",
+   "text": "`>5tr4Yv["
+  },
+  {
+   "off": "0xccbd",
+   "text": "tI%PCu]wI"
+  },
+  {
+   "off": "0xdf27",
+   "text": "{O?x3XE>K"
+  },
+  {
+   "off": "0xe6f4",
+   "text": "lid~{2 %"
+  },
+  {
+   "off": "0xeb0d",
+   "text": "?mAuPlxw"
+  },
+  {
+   "off": "0xf98c",
+   "text": "*4A-#9:Y"
+  },
+  {
+   "off": "0xffda",
+   "text": "N9ig/]wx"
+  },
+  {
+   "off": "0x10eee",
+   "text": "*Hy^Nw<v"
+  },
+  {
+   "off": "0x10ff8",
+   "text": ")J%HyRx,"
+  },
+  {
+   "off": "0x12b4f",
+   "text": "=x)Uyu0r"
+  },
+  {
+   "off": "0x1391c",
+   "text": "BgA:F)6X"
+  },
+  {
+   "off": "0x145bc",
+   "text": "%y:V*bpQa"
+  },
+  {
+   "off": "0x147b9",
+   "text": "b0.?k8_=$i"
+  },
+  {
+   "off": "0x148f9",
+   "text": "jgBj[T}%"
+  },
+  {
+   "off": "0x15188",
+   "text": "i3ms~t2-"
+  },
+  {
+   "off": "0x15c17",
+   "text": "{jAv!A*8"
+  },
+  {
+   "off": "0x1b842",
+   "text": "Z\\<H\"Bxn"
+  },
+  {
+   "off": "0x1ddfe",
+   "text": "Q\\n<X#VY"
+  },
+  {
+   "off": "0x20b5b",
+   "text": "Fi7U^T1G"
+  },
+  {
+   "off": "0x2236d",
+   "text": "M&-`Rjm\")"
+  },
+  {
+   "off": "0x23777",
+   "text": "RLP73F!&"
+  },
+  {
+   "off": "0x2423e",
+   "text": "ap1_6 y>"
+  },
+  {
+   "off": "0x261e9",
+   "text": ")d=W{kJ6m&K"
+  },
+  {
+   "off": "0x26dd0",
+   "text": "Pi71P|\\B"
+  },
+  {
+   "off": "0x2757e",
+   "text": "!on=,pM2"
+  },
+  {
+   "off": "0x28ca0",
+   "text": "!9V=en*A"
+  },
+  {
+   "off": "0x29000",
+   "text": "9ScEC K#Rc"
+  },
+  {
+   "off": "0x2a1e2",
+   "text": "MM%F.40,"
+  },
+  {
+   "off": "0x2aa8e",
+   "text": "f{B*T;._"
+  },
+  {
+   "off": "0x2b2a7",
+   "text": "^s(OS-Tc"
+  }
+ ]
+}

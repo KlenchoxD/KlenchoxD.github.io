@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 page-reachable surface map</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(700px,100%);margin:0 auto}
+h1{font-size:18px;letter-spacing:.12em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card p{color:#9aa4b2;font-size:12px;margin:8px 0}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-ok{background:#12351f;color:#58d68d}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:340px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td{padding:5px 6px;border-bottom:1px solid #1d2026;color:#9aa4b2}
+td:last-child{text-align:right;color:#d8dde6;font-weight:600}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+</style>
+</head>
+<body>
+<main>
+  <h1>PAGE-REACHABLE SURFACE MAP</h1>
+  <div class="sub">PS4 14.05 &middot; every property a page can reach, hidden ones too</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>Read this first.</b> A page has no address space, so no test can read
+    "every location" of memory. What this page can do is walk everything the
+    engine exposes to script: normal properties, hidden (non-enumerable)
+    properties and Symbol-keyed properties. That gives the list of surfaces to
+    test for the missing bug. It does not find the bug.
+  </div>
+
+  <div class="card">
+    <h2>Walk the graph</h2>
+    <p>Start at <code>window</code>. Follow own properties to depth 5, over at
+       most 20000 objects and 2000 properties per object. Getters are counted
+       but never called, so the map does not itself trigger code paths.</p>
+    <div id="s0"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="runMap()">Map every reachable property</button>
+    <button onclick="sendNames()">Send window property names (chunked)</button>
+    <button onclick="sendInstances()">Send host object members (navigator, screen, ...)</button>
+    <pre id="l0">waiting</pre>
+    <table>
+      <tr><td>objects walked</td><td id="c0">-</td></tr>
+      <tr><td>properties seen</td><td id="c1">-</td></tr>
+      <tr><td>hidden (non-enumerable)</td><td id="c2">-</td></tr>
+      <tr><td>functions</td><td id="c3">-</td></tr>
+      <tr><td>Symbol-keyed</td><td id="c4">-</td></tr>
+      <tr><td>getters/setters (not called)</td><td id="c5">-</td></tr>
+      <tr><td>caps hit</td><td id="c6">-</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    Summary goes to the host log (<code>logs/t.log</code>). Source:
+    <code>surface_map_1405.js</code>.
+  </div>
+</main>
+
+<script src="surface_map_1405.js"></script>
+<script>
+(function () {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  document.getElementById("fw").innerHTML = m
+    ? "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; page is written for 14.05")
+    : "not a PS4 &mdash; results here do not describe a console";
+})();
+
+function uaTag() {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  return m ? "fw=" + m[1] : "desktop";
+}
+function send(text) {
+  try {
+    var body = "probe " + text;
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+    else { var x = new XMLHttpRequest(); x.open("POST", "/t", false); x.send(body); }
+  } catch (e) {}
+}
+
+function sendNames() {
+  var H = window.SURFACE_1405;
+  var el = document.getElementById("l0");
+  var names = H.listOwn(window);
+  var CHUNK = 12;
+  var parts = Math.ceil(names.length / CHUNK);
+  send("surface NAMES start=window count=" + names.length + " parts=" + parts + " " + uaTag());
+  for (var p = 0; p < parts; p++) {
+    var slice = names.slice(p * CHUNK, (p + 1) * CHUNK);
+    send("surface NAMES part=" + (p + 1) + "/" + parts + " " + slice.join(" | ") + " " + uaTag());
+  }
+  el.textContent = "sent " + names.length + " window names in " + parts + " parts";
+}
+
+function sendInstances() {
+  var H = window.SURFACE_1405;
+  var el = document.getElementById("l0");
+  var pairs = [
+    ["navigator", navigator], ["screen", screen], ["performance", performance],
+    ["document", document], ["history", history], ["location", location],
+    ["console", console]
+  ];
+  var lines = 0;
+  for (var i = 0; i < pairs.length; i++) {
+    var nm = pairs[i][0], ob = pairs[i][1];
+    var own = [], prot = [], pname = "?";
+    try { own = H.listOwn(ob); } catch (e) { own = ["ERR:" + e.message]; }
+    try {
+      var p = Object.getPrototypeOf(ob);
+      pname = (p && p.constructor && p.constructor.name) || "?";
+      prot = H.listOwn(p);
+    } catch (e) { prot = ["ERR:" + e.message]; }
+    send("surface INST obj=" + nm + " proto=" + pname + " own=" + own.length +
+         " protoOwn=" + prot.length + " " + uaTag());
+    var all = [];
+    for (var a = 0; a < own.length; a++) all.push("o:" + own[a]);
+    for (var b = 0; b < prot.length; b++) all.push("p:" + prot[b]);
+    var CH = 5, parts = Math.ceil(all.length / CH) || 1;
+    for (var q = 0; q < parts; q++) {
+      send("surface INSTD obj=" + nm + " part=" + (q + 1) + "/" + parts + " " +
+           all.slice(q * CH, (q + 1) * CH).join(" | ") + " " + uaTag());
+      lines++;
+    }
+  }
+  el.textContent = "sent " + pairs.length + " host objects, " + lines + " detail lines";
+}
+
+function runMap() {
+  var logEl = document.getElementById("l0");
+  logEl.textContent = "walking";
+   send("surface MAP_START start=window depth=5 nodes=20000 props=2000 " + uaTag());
+  var t0 = Date.now();
+  var r;
+  try {
+    r = window.SURFACE_1405.walk(window, "window");
+  } catch (e) {
+    logEl.textContent = "walk error: " + (e && e.message ? e.message : e);
+    send("surface MAP_ERROR err=" + (e && e.message ? e.message : e) + " " + uaTag());
+    return;
+  }
+  var ms = Date.now() - t0;
+
+  document.getElementById("c0").textContent = r.nodes;
+  document.getElementById("c1").textContent = r.props;
+  document.getElementById("c2").textContent = r.hidden;
+  document.getElementById("c3").textContent = r.funcs;
+  document.getElementById("c4").textContent = r.symbols;
+  document.getElementById("c5").textContent = r.accessors;
+  document.getElementById("c6").textContent = r.capped ? "yes" : "no";
+
+  logEl.textContent = "walked " + r.nodes + " objects in " + ms + " ms";
+  logEl.textContent += "\nproperties " + r.props + " (hidden " + r.hidden + ")";
+  logEl.textContent += "\nfunctions " + r.funcs + ", symbols " + r.symbols +
+                       ", accessors " + r.accessors;
+  logEl.textContent += "\ndepth stops " + r.depthStopped + ", read errors " + r.readErrors +
+                       ", caps hit " + (r.capped ? "yes" : "no");
+  logEl.textContent += "\n\nhidden functions found:\n" + (r.notable.join("\n") || "(none)");
+  logEl.textContent += "\n\nfirst paths:\n" + r.paths.slice(0, 80).join("\n");
+
+  document.getElementById("s0").innerHTML = r.nodes
+    ? '<span class="badge b-ok">MAPPED ' + r.nodes + " objects</span>"
+    : '<span class="badge b-unv">NO NODES</span>';
+
+  send("surface MAP_OK nodes=" + r.nodes + " props=" + r.props + " hidden=" + r.hidden +
+       " funcs=" + r.funcs + " symbols=" + r.symbols + " accessors=" + r.accessors +
+       " capped=" + (r.capped ? 1 : 0) + " ms=" + ms + " " + uaTag());
+}
+</script>
+</body>
+</html>

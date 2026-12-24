@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 JSC harness reconstruction</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(700px,100%);margin:0 auto}
+h1{font-size:18px;letter-spacing:.12em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card .ref{color:#7d8794;font-size:11px;margin:2px 0 8px}
+.card p{color:#9aa4b2;font-size:12px;margin-bottom:10px}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-ok{background:#12351f;color:#58d68d}
+.b-bad{background:#3a1512;color:#ff6b5e}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:300px;overflow:auto}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #1d2026;color:#9aa4b2}
+th{color:#7d8794;font-weight:600}
+code{font:11px Consolas,"Courier New",monospace;color:#e8c15a}
+</style>
+</head>
+<body>
+<main>
+  <h1>JSC HARNESS RECONSTRUCTION</h1>
+  <div class="sub">PS4 14.05 &middot; rebuilt from one screenshot</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>This does not exploit anything.</b> The screenshot showed the layer that
+    <i>uses</i> an address. It did not show the bug that produces the address.
+    Until that bug is found, <code>view()</code> has no memory to read, and every
+    helper here stops with <code>NO_PRIMITIVE</code>.
+  </div>
+
+  <div class="card">
+    <h2>1. Primitive present?</h2>
+    <div class="ref">the real console path</div>
+    <p>This asks the harness for a memory view. On a console with no bug, the
+       answer must be <code>NO_PRIMITIVE</code>. That is the expected result, not
+       a failure of the page.</p>
+    <div id="s0"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="runPrimitiveCheck()">Check for a primitive</button>
+    <pre id="l0">waiting</pre>
+  </div>
+
+  <div class="card">
+    <h2>2. Plumbing self-test</h2>
+    <div class="ref">fake 0x200-byte window, no real memory</div>
+    <p>Run the same functions over a normal ArrayBuffer filled with fake
+       structures. The address chain is seeded, so a correct harness must return
+       <code>addrof=0x100</code> and <code>bufaddr=0x1c0</code>, and must write
+       and read back <code>0xdeadbeef:0xfeedface</code>. This tests the helper
+       code and the 64-bit arithmetic on this engine. It says nothing about the
+       real heap.</p>
+    <div id="s1"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="runSelfTest()">Run the self-test</button>
+    <pre id="l1">waiting</pre>
+    <table>
+      <tr><th>Step</th><th>Expected</th></tr>
+      <tr><td><code>addrofRaw(obj)</code></td><td>0x00000100:0x0</td></tr>
+      <tr><td><code>rd8(obj+0x10)</code></td><td>0x00000180:0x0</td></tr>
+      <tr><td><code>bufAddrW(ArrayBuffer)</code></td><td>0x000001c0:0x0</td></tr>
+      <tr><td><code>wr8</code> then <code>rd8</code></td><td>0xdeadbeef:0xfeedface</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    Results are sent to the host and saved in <code>logs/t.log</code>.
+    Source: <code>jsc_rw_1405.js</code>.
+  </div>
+</main>
+
+<script src="jsc_rw_1405.js"></script>
+<script>
+(function () {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  var el = document.getElementById("fw");
+  el.innerHTML = m
+    ? "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; page is written for 14.05")
+    : "not a PS4 &mdash; results here do not describe a console";
+})();
+
+function uaTag() {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  return m ? "fw=" + m[1] : "desktop";
+}
+function send(text) {
+  try {
+    var body = "probe " + text;
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+    else { var x = new XMLHttpRequest(); x.open("POST", "/t", false); x.send(body); }
+  } catch (e) {}
+}
+function log(id, t) {
+  var el = document.getElementById(id);
+  el.textContent += "\n" + t;
+  el.scrollTop = el.scrollHeight;
+}
+function badge(id, cls, t) {
+  document.getElementById(id).innerHTML = '<span class="badge ' + cls + '">' + t + "</span>";
+}
+function hx(n) { return "0x" + (n >>> 0).toString(16); }
+
+function runPrimitiveCheck() {
+  var H = window.JSCRW_1405;
+  document.getElementById("l0").textContent = "checking";
+  send("jscrw PRIMITIVE_START " + uaTag());
+  var got, err = null;
+  try { got = H.rd8(0, 0); } catch (e) { err = e.message || String(e); }
+  if (err) {
+    badge("s0", "b-ok", "NO PRIMITIVE (expected)");
+    log("l0", "rd8 threw: " + err);
+    send("jscrw NO_PRIMITIVE err=" + err + " " + uaTag());
+  } else {
+    badge("s0", "b-bad", "PRIMITIVE PRESENT");
+    log("l0", "rd8(0,0) returned " + hx(got[0]) + ":" + hx(got[1]));
+    send("jscrw PRIMITIVE_LIVE lo=" + hx(got[0]) + " " + uaTag());
+  }
+}
+
+function runSelfTest() {
+  var H = window.JSCRW_1405;
+  document.getElementById("l1").textContent = "running";
+  send("jscrw SELFTEST_START " + uaTag());
+  var r = H.selfTest();
+  var g = r.got;
+  log("l1", "addrof:  " + hx(g.addrof[0]) + ":" + hx(g.addrof[1]));
+  log("l1", "rd8 obj+0x10: " + hx(g.impl[0]) + ":" + hx(g.impl[1]));
+  log("l1", "bufaddr: " + hx(g.bufaddr[0]) + ":" + hx(g.bufaddr[1]));
+  log("l1", "roundtrip: " + hx(g.roundtrip[0]) + ":" + hx(g.roundtrip[1]));
+  log("l1", "victim byteLength: " + g.victim);
+  if (r.ok) {
+    badge("s1", "b-ok", "PLUMBING OK");
+    send("jscrw SELFTEST OK addrof=" + hx(g.addrof[0]) + " bufaddr=" + hx(g.bufaddr[0]) +
+         " rt=" + hx(g.roundtrip[0]) + ":" + hx(g.roundtrip[1]) + " " + uaTag());
+  } else {
+    badge("s1", "b-bad", "PLUMBING WRONG");
+    log("l1", "errors: " + r.errors.join(","));
+    send("jscrw SELFTEST WRONG errors=" + r.errors.join(",") + " " + uaTag());
+  }
+}
+</script>
+</body>
+</html>

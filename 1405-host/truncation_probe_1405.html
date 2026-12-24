@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 truncation helper probe</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(720px,100%);margin:0 auto}
+h1{font-size:18px;letter-spacing:.12em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 16px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card .ref{color:#7d8794;font-size:11px;margin:2px 0 8px}
+.card p{color:#9aa4b2;font-size:12px;margin-bottom:10px}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-fix{background:#12351f;color:#58d68d}
+.b-bad{background:#3a1512;color:#ff6b5e}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:340px;overflow:auto}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #1d2026;color:#9aa4b2;vertical-align:top}
+th{color:#7d8794;font-weight:600}
+.bad{color:#ff6b5e;font-weight:700}
+code{font:11px Consolas,"Courier New",monospace}
+</style>
+</head>
+<body>
+<main>
+  <h1>TRUNCATION HELPER PROBE</h1>
+  <div class="sub">PS4 14.05 &middot; double-to-integer stores in typed arrays</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>Unverified.</b> This page has not been run on a PS4. Run it, then read the
+    host log. It shows how this browser truncates a number when it stores it in
+    a typed array. It does not prove which helper in the 14.05 source the
+    browser uses.
+  </div>
+
+  <div class="card">
+    <h2>Edge values in three array types</h2>
+    <div class="ref">Source/WTF/wtf/MathExtras.h, 14.05 source (new helpers) &middot; spec: ECMAScript ToInt32, ToUint32, ToUint8</div>
+    <p>Each value is stored in a fresh <code>Uint8Array</code>, <code>Int32Array</code>
+       and <code>Uint32Array</code>. Each result is compared with the value the
+       ECMAScript spec gives. The expected values were computed from the spec
+       text with exact Python integers, not by the browser.</p>
+    <p>The spec says NaN, +&infin; and &minus;&infin; give 0 in all three arrays.
+       A machine instruction (<code>cvttsd2si</code>) gives
+       <code>0x80000000</code> (-2147483648) instead. The probe also uses
+       <code>1e22</code> and <code>-2147483649.5</code>, whose low 32 bits are
+       not zero, so a 32-bit-only conversion shows as a wrong number.</p>
+    <div id="s0"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="runTruncation()">Run the 27 checks</button>
+    <pre id="l0">waiting</pre>
+    <table id="t0">
+      <tr><th>Value</th><th>Uint8</th><th>Int32</th><th>Uint32</th></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    Results are sent to the host and saved in <code>logs/t.log</code>.
+    Spec expected values are in <code>STATUS.md</code>.
+  </div>
+</main>
+
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  var m = ua.match(/PlayStation 4\/([\d.]+)/);
+  var fwEl = document.getElementById("fw");
+  if (m) {
+    fwEl.innerHTML = "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; probe is written for 14.05");
+  } else {
+    fwEl.innerHTML = "not a PS4 &mdash; results here do not describe a console";
+  }
+})();
+
+function log(id, text) {
+  var el = document.getElementById(id);
+  el.textContent += "\n" + text;
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(id, cls, text) {
+  document.getElementById(id).innerHTML = '<span class="badge ' + cls + '">' + text + "</span>";
+}
+function send(text) {
+  try {
+    var body = "probe " + text;
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+    else { var x = new XMLHttpRequest(); x.open("POST", "/t", false); x.send(body); }
+  } catch (e) {}
+}
+function uaTag() {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  return m ? "fw=" + m[1] : "desktop";
+}
+
+// Expected values from the ECMAScript spec, computed with exact Python
+// integers. NaN, +/-Infinity and -0 give 0 in all three types.
+var CASES = [
+  { name: "NaN",          v: NaN,                i32: 0,           u32: 0,          u8: 0   },
+  { name: "Infinity",     v: Infinity,           i32: 0,           u32: 0,          u8: 0   },
+  { name: "-Infinity",    v: -Infinity,          i32: 0,           u32: 0,          u8: 0   },
+  { name: "-0.0",         v: -0,                 i32: 0,           u32: 0,          u8: 0   },
+  { name: "2^63",         v: 9223372036854775808, i32: 0,          u32: 0,          u8: 0   },
+  { name: "1e30",         v: 1e30,               i32: 0,           u32: 0,          u8: 0   },
+  { name: "2^31",         v: 2147483648,         i32: -2147483648, u32: 2147483648, u8: 0   },
+  { name: "-2147483649.5", v: -2147483649.5,     i32: 2147483647,  u32: 2147483647, u8: 255 },
+  { name: "1e22",         v: 1e22,               i32: -1304428544, u32: 2990538752, u8: 0   }
+];
+
+function storeOne(Ctor, value) {
+  var a = new Ctor(1);
+  a[0] = value;
+  return a[0];
+}
+
+function runTruncation() {
+  var logId = "l0", statusId = "s0";
+  document.getElementById(logId).textContent = "start";
+  send("truncation START cases=" + CASES.length + " types=3 " + uaTag());
+
+  var rows = document.getElementById("t0").rows;
+  while (rows.length > 1) document.getElementById("t0").deleteRow(1);
+
+  var wrong = [], checked = 0;
+
+  for (var i = 0; i < CASES.length; i++) {
+    var c = CASES[i], tr = document.createElement("tr");
+    var got = {};
+    try {
+      got.u8 = storeOne(Uint8Array, c.v);
+      got.i32 = storeOne(Int32Array, c.v);
+      got.u32 = storeOne(Uint32Array, c.v);
+    } catch (e) {
+      log(logId, c.name + ": threw " + e.name + ": " + e.message);
+      wrong.push(c.name + "/throw");
+      continue;
+    }
+    checked += 3;
+    var cells = [
+      c.name,
+      fmt(got.u8, c.u8, wrong, c.name + "/u8"),
+      fmt(got.i32, c.i32, wrong, c.name + "/i32"),
+      fmt(got.u32, c.u32, wrong, c.name + "/u32")
+    ];
+    for (var k = 0; k < cells.length; k++) {
+      var td = document.createElement("td");
+      td.innerHTML = cells[k];
+      tr.appendChild(td);
+    }
+    document.getElementById("t0").appendChild(tr);
+    log(logId, c.name + ": u8=" + got.u8 + " i32=" + got.i32 + " u32=" + got.u32 +
+      "  (spec " + c.u8 + ", " + c.i32 + ", " + c.u32 + ")");
+  }
+
+  var verdict, badge, cls, meaning;
+  if (wrong.length) {
+    verdict = "MISMATCH"; badge = "SPEC MISMATCH"; cls = "b-bad";
+    meaning = "these stores gave a value the spec does not allow: " + wrong.join(", ") + ".";
+  } else {
+    verdict = "MATCH"; badge = "SPEC MATCH"; cls = "b-fix";
+    meaning = "all " + checked + " stores gave the spec value for NaN, infinities, -0, 2^63, 1e30, 2^31, -2147483649.5 and 1e22.";
+  }
+
+  log(logId, "verdict: " + verdict + " - " + meaning);
+  setStatus(statusId, cls, badge);
+
+  send("truncation " + verdict + " checked=" + checked + " wrong=" + (wrong.join("|") || "none") + " " + uaTag());
+}
+
+// Puts the value in a cell. A wrong value is marked in red and recorded.
+function fmt(got, expect, wrongList, key) {
+  if (got === expect) return String(got);
+  wrongList.push(key + "=" + got);
+  return '<span class="bad">' + got + " (want " + expect + ")</span>";
+}
+</script>
+</body>
+</html>

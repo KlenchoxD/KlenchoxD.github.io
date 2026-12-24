@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 TypedArray.from probe</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(680px,100%);margin:0 auto}
+h1{font-size:18px;letter-spacing:.12em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 16px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card .ref{color:#7d8794;font-size:11px;margin:2px 0 8px}
+.card p{color:#9aa4b2;font-size:12px;margin-bottom:10px}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-fix{background:#12351f;color:#58d68d}
+.b-bad{background:#3a1512;color:#ff6b5e}
+.b-err{background:#2a2a2a;color:#b9c2cf}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:320px;overflow:auto}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #1d2026;color:#9aa4b2}
+th{color:#7d8794;font-weight:600}
+code{font:11px Consolas,"Courier New",monospace}
+</style>
+</head>
+<body>
+<main>
+  <h1>TYPEDARRAY.FROM PROBE</h1>
+  <div class="sub">PS4 14.05 &middot; Sony PlayStation fast-path truncation</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>Unverified.</b> This page has not been run on a PS4. Run it, then read the
+    host log. A result here is evidence about these calls, not proof about the
+    whole engine.
+  </div>
+
+  <div class="card">
+    <h2>Sony FIXME(WEBBROWSER-1315)</h2>
+    <div class="ref">Source/JavaScriptCore/runtime/JSTypedArrayViewPrototype.cpp, 14.05 source</div>
+    <p>The 14.05 source says: on PlayStation the constructor arrives as the
+       receiver, and "the fast path can still produce a typed array with the
+       wrong element type (e.g. <code>Uint32Array.from([0x6a09e667])</code> is
+       truncated to 8 bits)".</p>
+    <p>This page sends <b>1779033703</b> (<code>0x6a09e667</code>) through six
+       paths. Each result must equal what <b>its own class</b> gives for that
+       number, so a wrong element type or a wrong length shows up.</p>
+    <div id="s0"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="runTypedArray()">Run the six checks</button>
+    <table>
+      <tr><th>Path</th><th>Call</th><th>Expected <code>[0]</code></th></tr>
+      <tr><td>array</td><td><code>Uint32Array.from([value])</code></td><td>1779033703</td></tr>
+      <tr><td>ctor</td><td><code>new Uint32Array([value])</code></td><td>1779033703</td></tr>
+      <tr><td>typed array</td><td><code>Uint32Array.from(new Uint32Array([value]))</code></td><td>1779033703</td></tr>
+      <tr><td>iterator</td><td><code>Uint32Array.from(iterator of value)</code></td><td>1779033703</td></tr>
+      <tr><td>receiver Int8Array</td><td><code>Uint32Array.from.call(Int8Array, [value])</code></td><td>103, and type <code>Int8Array</code></td></tr>
+      <tr><td>receiver <code>{}</code></td><td><code>Uint32Array.from.call({}, [value])</code></td><td><code>TypeError</code> (not a constructor)</td></tr>
+    </table>
+    <pre id="l0">waiting</pre>
+  </div>
+
+  <div class="note">
+    Results are sent to the host and saved in <code>logs/t.log</code>.
+  </div>
+</main>
+
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  var m = ua.match(/PlayStation 4\/([\d.]+)/);
+  var fwEl = document.getElementById("fw");
+  if (m) {
+    fwEl.innerHTML = "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; probe is written for 14.05");
+  } else {
+    fwEl.innerHTML = "not a PS4 &mdash; results here do not describe a console";
+  }
+})();
+
+function log(id, text) {
+  var el = document.getElementById(id);
+  el.textContent += "\n" + text;
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(id, cls, text) {
+  document.getElementById(id).innerHTML = '<span class="badge ' + cls + '">' + text + "</span>";
+}
+function send(text) {
+  try {
+    var body = "probe " + text;
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+    else { var x = new XMLHttpRequest(); x.open("POST", "/t", false); x.send(body); }
+  } catch (e) {}
+}
+function uaTag() {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  return m ? "fw=" + m[1] : "desktop";
+}
+function hex(n) {
+  if (typeof n !== "number") return String(n);
+  return n < 0 ? "-0x" + (-n >>> 0).toString(16) : "0x" + (n >>> 0).toString(16);
+}
+
+function runTypedArray() {
+  var logId = "l0", statusId = "s0";
+  var VALUE = 0x6a09e667;          // 1779033703
+  var TRUNCATED = VALUE & 0xff;    // 103, what an 8-bit copy gives
+
+  document.getElementById(logId).textContent = "input: 0x6a09e667 = " + VALUE;
+  send("typedarray START six=1 " + uaTag());
+
+  // A plain iterator object, so this path cannot use the array fast path.
+  function singleValueIterator() {
+    var it = {};
+    it[Symbol.iterator] = function () {
+      var sent = false;
+      return {
+        next: function () {
+          if (sent) return { done: true, value: undefined };
+          sent = true;
+          return { done: false, value: VALUE };
+        }
+      };
+    };
+    return it;
+  }
+
+  var cases = [
+    { key: "array",  label: "from([value])",          make: function () { return Uint32Array.from([VALUE]); } },
+    { key: "ctor",   label: "new Uint32Array([value])", make: function () { return new Uint32Array([VALUE]); } },
+    { key: "ta",     label: "from(Uint32Array)",      make: function () { return Uint32Array.from(new Uint32Array([VALUE])); } },
+    { key: "iter",   label: "from(iterator)",         make: function () { return Uint32Array.from(singleValueIterator()); } },
+    { key: "recv8",  label: "from.call(Int8Array)",   make: function () { return Uint32Array.from.call(Int8Array, [VALUE]); } },
+    { key: "recvObj", label: "from.call({})",         make: function () { return Uint32Array.from.call({}, [VALUE]); } }
+  ];
+
+  var results = {};
+  var wrongPaths = [], matchPaths = [], okThrowPaths = [], badThrowPaths = [];
+
+  for (var i = 0; i < cases.length; i++) {
+    var c = cases[i];
+    var value = null, state, typeName = "-", bytes = "-", expect = null;
+
+    try {
+      var arr = c.make();
+      value = arr[0];
+      typeName = (arr.constructor && arr.constructor.name) || "?";
+      bytes = arr.BYTES_PER_ELEMENT;
+      // Rule: the value must equal what the result's own class gives.
+      expect = new arr.constructor([VALUE])[0];
+      state = (value === expect) ? "match" : "wrong";
+      log(logId, c.label + ": [0] = " + value + "  (" + hex(value) + ")  type = " + typeName +
+        "  bytes = " + bytes + "  expect = " + expect + "  -> " + (state === "match" ? "MATCH" : "WRONG (" + TRUNCATED + "/" + hex(TRUNCATED) + " would be 8-bit)"));
+    } catch (e) {
+      var isTypeError = (e instanceof TypeError) || e.name === "TypeError";
+      var receiverCase = (c.key === "recvObj");
+      if (receiverCase && isTypeError) {
+        state = "threw_ok";
+        log(logId, c.label + ": threw " + e.name + " - correct, {} is not a constructor");
+      } else {
+        state = "threw_bad";
+        log(logId, c.label + ": threw " + e.name + ": " + e.message);
+      }
+      value = "threw:" + e.name;
+    }
+
+    results[c.key] = value;
+    if (state === "wrong") wrongPaths.push(c.key);
+    else if (state === "match") matchPaths.push(c.key);
+    else if (state === "threw_ok") okThrowPaths.push(c.key);
+    else badThrowPaths.push(c.key);
+  }
+
+  log(logId, "8-bit value would be " + TRUNCATED + " (" + hex(TRUNCATED) + ")");
+
+  var verdict, badge, cls, meaning;
+  if (wrongPaths.length) {
+    verdict = "WRONG"; badge = "BUG LIVE"; cls = "b-bad";
+    meaning = "the value is not what the result's class gives on these paths: " + wrongPaths.join(", ") +
+      ". A result of 103 in a Uint32Array means the 8-bit truncation in Sony's FIXME.";
+  } else if (badThrowPaths.length) {
+    verdict = "ERROR"; badge = "ERROR"; cls = "b-err";
+    meaning = "a call threw when it should not: " + badThrowPaths.join(", ") + ".";
+  } else {
+    verdict = "OK"; badge = "NO TRUNCATION"; cls = "b-fix";
+    meaning = "every path gave what its own class gives (" + matchPaths.join(", ") + "), and the {} receiver threw TypeError as the spec says.";
+  }
+
+  log(logId, "verdict: " + verdict + " - " + meaning);
+  setStatus(statusId, cls, badge);
+
+  send("typedarray " + verdict + " array=" + results.array + " ctor=" + results.ctor +
+    " ta=" + results.ta + " iter=" + results.iter +
+    " recv8=" + results.recv8 + " recvObj=" + results.recvObj +
+    " expected=" + VALUE + " truncated=" + TRUNCATED +
+    " wrong=" + (wrongPaths.join("|") || "none") + " " + uaTag());
+}
+</script>
+</body>
+</html>

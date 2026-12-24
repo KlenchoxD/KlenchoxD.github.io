@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 probe: away page</title>
+<style>
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px;text-align:center}
+h1{font-size:16px;color:#e8c15a;letter-spacing:.08em}
+p{color:#9aa4b2;font-size:13px;margin:10px 0}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:14px;font:600 14px/1 inherit;min-height:48px;cursor:pointer;width:min(420px,100%);margin-top:8px}
+button:hover{border-color:#e8c15a}
+code{color:#c8d0da}
+</style>
+</head>
+<body>
+  <h1>AWAY PAGE</h1>
+  <p>This page takes you back to the probe in 1.5 seconds.<br>
+     Press the button if nothing happens.</p>
+  <p>Case: <code id="case">?</code></p>
+  <button onclick="goBack()">Go back now</button>
+<script>
+/* The far side of the round trip. It reports that it loaded (so a stall shows
+   in the log), then goes back so the stored state is read again. */
+function probeBack() {
+  var m = /[?&]c=([A-Za-z0-9_-]+)/.exec(location.search);
+  var c = m ? m[1] : "?";
+  try { document.getElementById("case").textContent = c; } catch (e) {}
+  var ua = (function () {
+    var f = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+    return f ? "fw=" + f[1] : "desktop";
+  })();
+  try {
+    var body = "probe ssvb AWAY c=" + c + " " + ua;
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+  } catch (e) {}
+}
+function goBack() {
+  try { history.back(); } catch (e) {}
+}
+window.addEventListener("load", function () {
+  probeBack();
+  setTimeout(goBack, 1500);
+}, false);
+</script>
+</body>
+</html>

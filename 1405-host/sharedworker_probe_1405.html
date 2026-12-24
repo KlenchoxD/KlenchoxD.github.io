@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PS4 14.05 SharedWorker limit probe</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0c;color:#d8dde6;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 12px}
+main{width:min(680px,100%);margin:0 auto}
+h1{font-size:18px;letter-spacing:.12em;color:#e8c15a;text-align:center}
+.sub{text-align:center;color:#7d8794;font-size:12px;margin:4px 0 12px}
+.warn{margin:0 0 16px;padding:10px 12px;border-radius:8px;background:#2a1a12;border:1px solid #4a3016;color:#e8b36a;font-size:12px}
+.card{background:#121317;border:1px solid #23262c;border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;color:#e8c15a;letter-spacing:.04em}
+.card .ref{color:#7d8794;font-size:11px;margin:2px 0 8px}
+.card p{color:#9aa4b2;font-size:12px;margin-bottom:10px}
+button{background:#1a2230;color:#d8dde6;border:1px solid #324055;border-radius:8px;
+       padding:12px 14px;font:600 13px/1 inherit;min-height:44px;cursor:pointer;width:100%;margin-top:6px}
+button:hover{border-color:#e8c15a}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em}
+.b-unv{background:#3a2f12;color:#e8c15a}
+.b-fix{background:#12351f;color:#58d68d}
+.b-bad{background:#3a1512;color:#ff6b5e}
+.b-err{background:#2a2a2a;color:#b9c2cf}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b0c10;border:1px solid #1d2026;border-radius:8px;
+    padding:10px;font:11px/1.45 Consolas,"Courier New",monospace;color:#c8d0da;margin-top:10px;max-height:320px;overflow:auto}
+.note{margin-top:14px;color:#7d8794;font-size:11px}
+code{font:11px Consolas,"Courier New",monospace}
+</style>
+</head>
+<body>
+<main>
+  <h1>SHAREDWORKER LIMIT PROBE</h1>
+  <div class="sub">PS4 14.05 &middot; per-console worker limit</div>
+  <div class="sub" id="fw">detecting browser&hellip;</div>
+
+  <div class="warn">
+    <b>Unverified.</b> This page has not been run on a PS4. It opens seven tiny
+    workers, each of which answers once and then closes.
+  </div>
+
+  <div class="card">
+    <h2>Limit of 5 in the 14.05 source</h2>
+    <div class="ref">Source/WebKit/WebProcess/WebCoreSupport/WebWorkerClient.cpp / SharedWorker.cpp, 14.05</div>
+    <p>The PlayStation build limits shared workers to <b>5</b>, and the check
+       runs after the worker is made. The walker returns a worker object to the
+       page even when the console refused it, so a page can hold workers that
+       never answer.</p>
+    <p>This page opens seven workers on one script. Each sends one message and
+       expects one answer. If the limit is active, only about five answer.</p>
+    <div id="s0"><span class="badge b-unv">NOT RUN</span></div>
+    <button onclick="runSharedWorkers()">Open 7 shared workers</button>
+    <pre id="l0">waiting</pre>
+  </div>
+
+  <div class="note">
+    Results are sent to the host and saved in <code>logs/t.log</code>.
+  </div>
+</main>
+
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  var m = ua.match(/PlayStation 4\/([\d.]+)/);
+  var fwEl = document.getElementById("fw");
+  if (m) {
+    fwEl.innerHTML = "console: PS4 <b>" + m[1] + "</b>" + (m[1] === "14.05" ? "" : " &mdash; probe is written for 14.05");
+  } else {
+    fwEl.innerHTML = "not a PS4 &mdash; results here do not describe a console";
+  }
+})();
+
+function log(id, text) {
+  var el = document.getElementById(id);
+  el.textContent += "\n" + text;
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(id, cls, text) {
+  document.getElementById(id).innerHTML = '<span class="badge ' + cls + '">' + text + "</span>";
+}
+function send(text) {
+  try {
+    var body = "probe " + text;
+    if (navigator.sendBeacon) navigator.sendBeacon("/t", body);
+    else { var x = new XMLHttpRequest(); x.open("POST", "/t", false); x.send(body); }
+  } catch (e) {}
+}
+function uaTag() {
+  var m = navigator.userAgent.match(/PlayStation 4\/([\d.]+)/);
+  return m ? "fw=" + m[1] : "desktop";
+}
+
+var COUNT = 7;
+var WAIT_MS = 4000;
+
+function runSharedWorkers() {
+  var logId = "l0", statusId = "s0";
+  document.getElementById(logId).textContent = "opening " + COUNT + " shared workers";
+  send("sharedworker START count=" + COUNT + " " + uaTag());
+
+  if (typeof SharedWorker !== "function") {
+    log(logId, "SharedWorker is not a function on this browser");
+    setStatus(statusId, "b-err", "NOT SUPPORTED");
+    send("sharedworker UNSUPPORTED typeof=" + (typeof SharedWorker) + " " + uaTag());
+    return;
+  }
+
+  var answered = 0;
+  var opened = 0;
+  var thrown = [];
+  var workers = [];
+
+  for (var i = 1; i <= COUNT; i++) {
+    (function (n) {
+      var w, port;
+      try {
+        w = new SharedWorker("shared_worker_ping.js");
+        port = w.port;
+        workers.push(w);
+      } catch (e) {
+        thrown.push(n + ":" + e.name + "(" + e.message + ")");
+        log(logId, "worker " + n + ": constructor threw " + e.name + ": " + e.message);
+        return;
+      }
+      opened++;
+      port.onmessage = function (ev) {
+        answered++;
+        log(logId, "worker " + n + ": answer " + ev.data);
+      };
+      port.onerror = function (ev) {
+        log(logId, "worker " + n + ": error event " + (ev.message || ""));
+      };
+      try {
+        port.start();
+      } catch (e) {}
+      try {
+        port.postMessage(n);
+      } catch (e) {
+        log(logId, "worker " + n + ": postMessage threw " + e.name + ": " + e.message);
+      }
+    })(i);
+  }
+
+  log(logId, "constructors ok: " + opened + " of " + COUNT);
+  log(logId, "waiting " + WAIT_MS + " ms for answers");
+
+  setTimeout(function () {
+    log(logId, "answers: " + answered + " of " + COUNT);
+    if (thrown.length) log(logId, "constructor errors: " + thrown.join(", "));
+
+    var verdict, badge, cls, meaning;
+    if (opened === 0) {
+      verdict = "NO_OPEN"; badge = "NO WORKER"; cls = "b-err";
+      meaning = "no worker could be made";
+    } else if (answered === COUNT) {
+      verdict = "ALL"; badge = "NO LIMIT SEEN"; cls = "b-fix";
+      meaning = "all " + COUNT + " workers answered, so no limit was hit here";
+    } else if (answered > 0) {
+      verdict = "PARTIAL"; badge = "LIMIT HIT"; cls = "b-bad";
+      meaning = "only " + answered + " of " + COUNT + " answered; the rest gave no answer and no error";
+    } else {
+      verdict = "NONE"; badge = "NO ANSWER"; cls = "b-err";
+      meaning = "no worker answered at all, so this test says nothing about the limit";
+    }
+
+    log(logId, "verdict: " + verdict + " - " + meaning);
+    setStatus(statusId, cls, badge);
+
+    send("sharedworker " + verdict + " answered=" + answered + "/" + COUNT +
+      " opened=" + opened + " errs=" + (thrown.length ? thrown.join("|") : "none") +
+      " " + uaTag());
+
+    for (var k = 0; k < workers.length; k++) {
+      try { workers[k].port.close(); } catch (e) {}
+    }
+  }, WAIT_MS);
+}
+</script>
+</body>
+</html>

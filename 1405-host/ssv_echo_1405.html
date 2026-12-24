@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ssv echo</title>
+</head>
+<body>
+<p style="font:14px sans-serif">clone receiver</p>
+<script>
+/* This page is the far side of postMessage. It reports what it received,
+   so the page that sent the value can see whether the clone kept the graph
+   shape. It never writes anything. */
+function tagOf(v) {
+  try {
+    if (v !== null && (typeof v === "object" || typeof v === "function"))
+      return v.tag ? "obj:" + v.tag : "obj:" + Object.prototype.toString.call(v);
+    return typeof v + ":" + String(v);
+  } catch (e) {
+    return "throw:" + (e && e.name ? e.name : "?");
+  }
+}
+
+window.addEventListener("message", function (ev) {
+  var d = ev.data;
+  if (!d || d.ssv !== "probe") return;
+  var rep = { id: d.id };
+  try {
+    rep.isArray = Array.isArray(d.value);
+    rep.n = d.value ? d.value.length : -1;
+    rep.eq01 = d.value[0] === d.value[1];
+    rep.eq02 = d.value[0] === d.value[2];
+    rep.eq12 = d.value[1] === d.value[2];
+    rep.t0 = tagOf(d.value[0]);
+    rep.t1 = tagOf(d.value[1]);
+    rep.t2 = tagOf(d.value[2]);
+  } catch (e) {
+    rep.err = String(e && e.name) + ":" + String(e && e.message);
+  }
+  parent.postMessage({ ssv: "report", rep: rep }, "*");
+}, false);
+
+parent.postMessage({ ssv: "ready" }, "*");
+</script>
+</body>
+</html>
