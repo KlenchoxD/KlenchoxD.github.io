@@ -1,96 +1,117 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>PS4 14.05 self-host</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0a0c;color:#d8dde6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
-     display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:24px 14px;
-     -webkit-user-select:none;user-select:none}
-main{width:min(560px,100%)}
-h1{font-size:20px;letter-spacing:.14em;color:#e8c15a;text-align:center}
-.sub{text-align:center;color:#7d8794;font-size:12px;letter-spacing:.08em;margin:4px 0 18px}
-.fw{text-align:center;font-size:13px;color:#8d97a5;margin-bottom:18px}
-.fw b{color:#e8c15a}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td{padding:10px 8px;border-bottom:1px solid #1d1f24;vertical-align:top}
-td:last-child{text-align:right;white-space:nowrap;font-weight:700;font-size:12px}
-.p{padding:2px 8px;border-radius:99px;font-size:11px;letter-spacing:.06em}
-.ok{background:#12351f;color:#58d68d}
-.no{background:#3a1512;color:#ff6b5e}
-.wait{background:#3a2f12;color:#e8c15a}
-a.btn{display:block;margin-top:12px;padding:16px;text-align:center;border-radius:12px;
-      background:#15171b;border:1px solid #2a2d33;color:#d8dde6;text-decoration:none;font-weight:600}
-a.btn.primary{background:#2a2410;border-color:#4a3d16;color:#e8c15a}
-.note{margin-top:18px;padding:12px 14px;border-radius:10px;background:#121317;border:1px solid #23262c;
-      color:#8d97a5;font-size:13px}
-code{color:#e8c15a;font-size:12px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050607">
+  <title>PS4 14.05 Host</title>
+  <style>
+    :root{color-scheme:dark;font-family:Consolas,"SFMono-Regular",Menlo,monospace;background:#050607;color:#c8cfca}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#050607}
+    main{width:min(100%,390px)}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+    .mark{width:28px;height:28px;display:grid;place-items:center;border:1px solid #53635a;border-radius:50%;font-size:10px;color:#e1e9e3}
+    .brand{font-size:11px;letter-spacing:.22em;color:#8d9b92}
+    .brand small{display:block;margin-top:5px;font-size:9px;letter-spacing:.18em;color:#58665d}
+    .clock{margin-left:auto;font-size:10px;color:#68766d;font-variant-numeric:tabular-nums}
+    .rows{border-bottom:1px solid #202521}
+    .row{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;padding:8px 0;font-size:11px;line-height:1.5}
+    .row span{color:#758078}
+    .row strong{text-align:right;font-weight:500;color:#dce5de}
+    .good{color:#87d7a1!important}
+    .bad{color:#ff7777!important}
+    .muted{color:#859087!important}
+    .actions{display:grid;gap:10px;margin-top:24px}
+    a.button{min-height:44px;display:flex;align-items:center;justify-content:center;padding:12px 16px;border:1px solid #3a443d;color:#e5ece7;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.12em;text-align:center;transition:background .15s,border-color .15s}
+    a.button:hover,a.button:focus-visible{background:#111713;border-color:#7d9985;outline:none}
+    a.primary{background:#0b100d;border-color:#708b77}
+    a.secondary{color:#aab6ad}
+    .note{margin:16px 0 0;text-align:center;color:#657168;font-size:9px;line-height:1.6}
+    @media(max-width:420px){body{padding:20px}.row{font-size:10px}}
+  </style>
 </head>
 <body>
-<main>
-  <h1>PS4 14.05 SELF-HOST</h1>
-  <div class="sub">J02702842 &middot; local host</div>
-  <div class="fw" id="fw">detecting console&hellip;</div>
+  <main aria-label="PS4 14.05 host">
+    <header>
+      <div class="mark" aria-hidden="true">14</div>
+      <div class="brand">PS4 HOST<small>FIRMWARE 14.05</small></div>
+      <div class="clock" id="clock" aria-label="Hora local">--:--:--</div>
+    </header>
 
-  <table>
-    <tr><td>1. WebKit entry (userland R/W)</td><td><span class="p no">BLOCKED</span></td></tr>
-    <tr><td>2. Kernel exploit (/dev/dce UAF)</td><td><span class="p no">NOT PORTED</span></td></tr>
-    <tr><td>3. HEN payload (ps4-hen 14.05)</td><td><span class="p ok">BUILT</span></td></tr>
-  </table>
+    <section class="rows" aria-live="polite">
+      <div class="row"><span>Firmware</span><strong id="firmware">Detectando...</strong></div>
+      <div class="row"><span>Compatibilidad</span><strong id="compatibility">Comprobando...</strong></div>
+      <div class="row"><span>Conexión</span><strong id="status">Cargando...</strong></div>
+      <div class="row"><span>Caché</span><strong id="cache">Sin caché offline</strong></div>
+      <div class="row"><span>Tiempo activo</span><strong id="elapsed">00:00</strong></div>
+    </section>
 
-  <a class="btn primary" href="kpayload.bin" download>Download HEN payload (kpayload.bin)</a>
-  <a class="btn primary" href="kexpage/">Open Kex / GoldHEN 14.05 host</a>
-  <a class="btn" href="webkit_probe_1405.html">Open WebKit fix probe (3 tests)</a>
-  <a class="btn" href="typedarray_probe_1405.html">Open TypedArray.from probe (2 values)</a>
-  <a class="btn" href="truncation_probe_1405.html">Open truncation helper probe (9 edge values)</a>
-  <a class="btn" href="sharedworker_probe_1405.html">Open SharedWorker limit probe (7 workers)</a>
-  <a class="btn" href="jsc_rw_1405.html">Open JSC harness reconstruction (read/write layer)</a>
-  <a class="btn" href="surface_map_1405.html">Open surface map (every reachable property)</a>
-  <a class="btn primary" href="ssv_transfer_probe_1405.html">Open clone object-pool probe (4 postMessage cases)</a>
-  <a class="btn" href="exploit_1405.html">Open 14.05 audit page</a>
-  <a class="btn" href="1405_offsets.txt">Show verified offsets</a>
+    <nav class="actions" aria-label="Acciones">
+      <a class="button primary" id="host-button" href="kexpage/">ABRIR HOST</a>
+      <a class="button secondary" href="kpayload.bin" download>DESCARGAR PAYLOAD HEN</a>
+    </nav>
+    <p class="note" id="message">Host personal para PS4 14.05</p>
+  </main>
 
-  <div class="note" id="note">
-    Read <b>STATUS.md</b>. The host has the payload and the offset tables, but no
-    14.05 WebKit entry and no 14.05 kernel addresses, so it does not jailbreak
-    the console yet.
-  </div>
-</main>
+  <script>
+    (function () {
+      var started = Date.now();
+      var ua = navigator.userAgent || "";
+      var match = ua.match(/PlayStation 4\/([0-9.]+)/i);
+      var firmware = document.getElementById("firmware");
+      var compatibility = document.getElementById("compatibility");
+      var status = document.getElementById("status");
+      var cache = document.getElementById("cache");
+      var elapsed = document.getElementById("elapsed");
+      var hostButton = document.getElementById("host-button");
+      var message = document.getElementById("message");
 
-<script src="offsets_1405.js"></script>
-<script src="webkit_gadgets_1405.js"></script>
-<script>
-(function () {
-  var fwEl = document.getElementById("fw");
-  var ua = navigator.userAgent;
-  var m = ua.match(/PlayStation 4\/([\d.]+)/);
-  if (m) {
-    fwEl.innerHTML = "console: PS4 <b>" + m[1] + "</b>";
-    if (m[1] !== "14.05") {
-      fwEl.innerHTML += " &mdash; this host targets 14.05";
-    }
-  } else {
-    fwEl.innerHTML = "desktop browser &mdash; static mode";
-  }
+      if (!match) {
+        firmware.textContent = "No es una PS4";
+        firmware.className = "bad";
+        compatibility.textContent = "No compatible";
+        compatibility.className = "bad";
+        hostButton.textContent = "EJECUTAR DE TODOS MODOS";
+        message.textContent = "Abre esta página desde el navegador de la consola para detectar el firmware.";
+      } else {
+        firmware.textContent = "PS4 " + match[1];
+        if (match[1] === "14.05") {
+          compatibility.textContent = "Objetivo 14.05";
+          compatibility.className = "good";
+          hostButton.textContent = "ABRIR HOST 14.05";
+          message.textContent = "Firmware detectado. El botón abre el host del proyecto.";
+        } else {
+          compatibility.textContent = "No compatible";
+          compatibility.className = "bad";
+          hostButton.textContent = "EJECUTAR DE TODOS MODOS";
+          message.textContent = "Este host está configurado para firmware 14.05.";
+        }
+      }
 
-  try {
-    var n = 0, g = window.webkit_gadgets_1405;
-    if (g) for (var k in g) if (typeof g[k] === "string" || typeof g[k] === "number") n++;
-    if (n) document.getElementById("note").insertAdjacentHTML("afterbegin",
-      "<div style='color:#58d68d;margin-bottom:8px'>gadget table loaded (" + n + " entries)</div>");
-  } catch (e) {}
+      function updateStatus() {
+        var online = navigator.onLine !== false;
+        status.textContent = online ? "En línea" : "Sin conexión";
+        status.className = online ? "good" : "bad";
+        cache.textContent = online ? "Sin caché offline" : "No disponible";
+      }
 
-  try {
-    if (window.OFF_1405 && window.OFF_1405.missing) {
-      var miss = window.OFF_1405.missing.length;
-      document.getElementById("note").insertAdjacentHTML("afterbegin",
-        "<div style='color:#ff6b5e;margin-bottom:8px'>missing kernel data: " + miss + " items</div>");
-    }
-  } catch (e) {}
-})();
-</script>
+      function updateTime() {
+        var seconds = Math.floor((Date.now() - started) / 1000);
+        var minutes = Math.floor(seconds / 60);
+        var clock = document.getElementById("clock");
+        var now = new Date();
+        function pad(value) { return value < 10 ? "0" + value : String(value); }
+        clock.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+        elapsed.textContent = pad(minutes) + ":" + pad(seconds % 60);
+      }
+
+      updateStatus();
+      updateTime();
+      window.addEventListener("online", updateStatus);
+      window.addEventListener("offline", updateStatus);
+      window.setInterval(updateTime, 1000);
+    })();
+  </script>
 </body>
 </html>
